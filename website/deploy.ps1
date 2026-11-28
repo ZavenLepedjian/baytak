@@ -1,6 +1,4 @@
-# Publishes website/public to the static website of the API's storage account (the $web container).
-# Run it again after any change: it turns static website hosting on (a no-op when it already is) and overwrites the files.
-# Needs a signed-in Azure CLI with access to the storage account. The account key is read by the CLI and never shown.
+# Publishes website/public to the API storage account's static website.
 param(
     [string]$Account = "baytakapi8803",
     [string]$ResourceGroup = "rg-northeurope",
@@ -13,18 +11,26 @@ az storage blob service-properties update --account-name $Account --auth-mode ke
     --static-website --index-document index.html --404-document 404.html -o none
 if ($LASTEXITCODE -ne 0) { throw "Could not turn on static website hosting." }
 
-# Fonts and images rarely change: a week. Pages, styles, script and icons: five minutes, so edits show up quickly.
-az storage blob upload-batch --account-name $Account --auth-mode key --destination '$web' --source $Source `
-    --pattern "assets/fonts/*" --overwrite --content-type "font/woff2" --content-cache-control "public, max-age=604800" -o none
-az storage blob upload-batch --account-name $Account --auth-mode key --destination '$web' --source $Source `
-    --pattern "assets/img/*" --overwrite --content-cache-control "public, max-age=604800" -o none
-az storage blob upload-batch --account-name $Account --auth-mode key --destination '$web' --source $Source `
-    --pattern "demo/*" --overwrite --content-type "video/mp4" --content-cache-control "public, max-age=86400" -o none
-foreach ($pattern in @("*.html", "*.css", "*.js", "*.svg", "*.txt")) {
+$assets = @(
+    @{ Pattern = "*.woff2"; Type = "font/woff2"; Cache = 604800 },
+    @{ Pattern = "*.jpg"; Type = "image/jpeg"; Cache = 604800 },
+    @{ Pattern = "*.png"; Type = "image/png"; Cache = 604800 },
+    @{ Pattern = "*.webp"; Type = "image/webp"; Cache = 604800 },
+    @{ Pattern = "*.mp4"; Type = "video/mp4"; Cache = 86400 },
+    @{ Pattern = "*.ico"; Type = "image/x-icon"; Cache = 300 },
+    @{ Pattern = "*.webmanifest"; Type = "application/manifest+json"; Cache = 300 },
+    @{ Pattern = "*.svg"; Type = "image/svg+xml"; Cache = 300 },
+    @{ Pattern = "*.css"; Type = "text/css; charset=utf-8"; Cache = 300 },
+    @{ Pattern = "*.js"; Type = "text/javascript; charset=utf-8"; Cache = 300 },
+    @{ Pattern = "*.txt"; Type = "text/plain; charset=utf-8"; Cache = 300 },
+    @{ Pattern = "*.html"; Type = "text/html; charset=utf-8"; Cache = 300 }
+)
+foreach ($asset in $assets) {
     az storage blob upload-batch --account-name $Account --auth-mode key --destination '$web' --source $Source `
-        --pattern $pattern --overwrite --content-cache-control "public, max-age=300" -o none
+        --pattern $asset.Pattern --overwrite --content-type $asset.Type --content-cache-control "public, max-age=$($asset.Cache)" -o none
+    if ($LASTEXITCODE -ne 0) { throw "Upload failed for $($asset.Pattern)." }
 }
-if ($LASTEXITCODE -ne 0) { throw "Upload failed." }
 
 $endpoint = az storage account show -g $ResourceGroup -n $Account --query "primaryEndpoints.web" -o tsv
+if ($LASTEXITCODE -ne 0 -or -not $endpoint) { throw "Could not resolve the published endpoint." }
 Write-Host "Published: $endpoint"

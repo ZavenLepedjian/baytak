@@ -10,7 +10,9 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "public"
 EMAIL = "zavenlepedjian@outlook.com"
 MAILTO = f"mailto:{EMAIL}?subject=Baytak%20support"
 EFFECTIVE = "17 October 2026"
+PRIVACY_EFFECTIVE = "12 November 2026"  # the privacy policy was revised after the terms
 OPERATOR = "Zaven Lepedjian"
+SITE = "https://baytakapi8803.z16.web.core.windows.net"
 
 
 def icon(name, cls="i"):
@@ -22,10 +24,11 @@ NAV = [
     ("/#who", "Who it is for", "who"),
     ("/chatgpt/", "ChatGPT", "chatgpt"),
     ("/support/", "Support", "support"),
+    ("/get/", "Get the app", "get"),
 ]
 
 CSP = ("default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; "
-       "connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+       "connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'")
 
 
 def header(active):
@@ -66,6 +69,7 @@ def footer():
         <a href="/#how">How it works</a>
         <a href="/#who">Who it is for</a>
         <a href="/chatgpt/">Baytak in ChatGPT</a>
+        <a href="/get/">Get the app</a>
       </nav>
       <nav class="foot-col" aria-label="Legal">
         <h2>Legal</h2>
@@ -84,7 +88,9 @@ def footer():
 </footer>"""
 
 
-def page(path, title, desc, body, active=None):
+def page(path, title, desc, body, active=None, *, robots=None, scripts=()):
+    robots_tag = f'<meta name="robots" content="{robots}">\n' if robots else ""
+    extra_scripts = "".join(f'<script src="{src}" defer></script>\n' for src in scripts)
     html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -93,18 +99,26 @@ def page(path, title, desc, body, active=None):
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="color-scheme" content="light dark">
+{robots_tag}<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f8f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#041312" media="(prefers-color-scheme: dark)">
 <meta property="og:site_name" content="Baytak">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<link rel="icon" href="/assets/img/favicon.png">
+<meta property="og:image" content="{SITE}/assets/img/og-baytak.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Baytak. Building fees, made clear.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/plex-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/main.js"></script>
-</head>
+{extra_scripts}</head>
 <body>
 {header(active)}
 <main id="main">
@@ -457,7 +471,7 @@ privacy = f"""<ul class="glance">
   <li>{icon("check-circle")}<span><strong>Your data runs Baytak.</strong> It is used for the purposes listed on this page.</span></li>
   <li>{icon("shield-check")}<span><strong>No card details, ID numbers or passwords.</strong> You sign in with a phone number and a code.</span></li>
   <li>{icon("trash")}<span><strong>You can delete your account</strong> in the app, and your personal data goes with it.</span></li>
-  <li>{icon("chat-circle-text")}<span><strong>ChatGPT never receives phone numbers</strong> or emergency contacts, even if you connect it.</span></li>
+  <li>{icon("chat-circle-text")}<span><strong>ChatGPT and the WhatsApp assistant's AI never receive phone numbers</strong> or emergency contacts.</span></li>
 </ul>
 
 <h2 id="who-we-are">Who we are</h2>
@@ -469,21 +483,27 @@ privacy = f"""<ul class="glance">
   <div><dt>Profile (optional)</dt><dd>Your first and last name, and an emergency contact's name and phone number.</dd></div>
   <div><dt>Your home</dt><dd>Your building, apartment number, floor and a short apartment description.</dd></div>
   <div><dt>Receipts</dt><dd>Amounts, currency (USD or LBP), dates, notes written by your administrator, and whether each receipt is paid.</dd></div>
+  <div><dt>Photos of bills (administrators)</dt><dd>Photos an administrator chooses to attach to a receipt, up to five per receipt, taken with the camera or picked from the photo library. The app shrinks each photo and removes its metadata, including where it was taken, before uploading it. Only the building's administrator and the residents the receipt was issued to can see them.</dd></div>
   <div><dt>Location</dt><dd>If you allow location access, your phone's location when you sign in. We keep your most recent location to show the buildings nearest to you. Administrators also set their building's location on a map.</dd></div>
   <div><dt>Notifications</dt><dd>A push notification token for your device, removed when you sign out.</dd></div>
   <div><dt>Personal wallet (optional)</dt><dd>The income and expense entries you add yourself.</dd></div>
+  <div><dt>WhatsApp assistant (optional)</dt><dd>If you write to Baytak's WhatsApp number: your messages, and the assistant's answers. The last few messages of a conversation are kept encrypted so the assistant can follow it.</dd></div>
   <div><dt>Technical logs</dt><dd>Requests to our servers, with phone numbers masked.</dd></div>
 </dl>
 <p>We do not collect payment card details, government identifiers or passwords. We do not store your sign-in codes: a code is sent to your phone and checked by our verification provider.</p>
 
 <h2 id="why">Why we use it</h2>
-<p>To sign you in, show you your receipts and what you owe, let your administrator issue receipts and record payments, notify you about receipts and join requests, show nearby buildings, keep the service secure and fix problems. If that ever changes, we will update this policy first and tell you in the app.</p>
+<p>To sign you in, show you your receipts and what you owe, let your administrator issue receipts, with photos of the bill if they add any, and record payments, notify you about receipts and join requests, show nearby buildings, keep the service secure and fix problems. If that ever changes, we will update this policy first and tell you in the app.</p>
 
 <h2 id="receive">Who receives it</h2>
 <ul>
   <li><strong>Your building administrator</strong> sees your name, phone number, apartment, emergency contact and payment status.</li>
+  <li><strong>Residents</strong> who are issued a receipt can see the photos the administrator attached to it.</li>
+  <li><strong>Residents</strong> of a building can see its monthly summary: the totals billed and collected, and what is still owed. It never shows who has paid or who owes.</li>
+  <li><strong>The apps you share with.</strong> When an administrator shares a receipt or a monthly summary, for example to a building's WhatsApp group, the phone's share menu sends it to the app they choose. Baytak does not send it anywhere itself.</li>
   <li><strong>Service providers</strong> process data for us: Microsoft Azure (hosting, database and logs, in the EU, North Europe region), Twilio (sending and checking sign-in codes for your phone number) and Expo (delivering push notifications).</li>
   <li><strong>ChatGPT (OpenAI)</strong>, only if you connect Baytak to it. Baytak then sends ChatGPT the results of the Baytak tools used in your conversation: your apartment, receipts and payment status. For administrators, that also includes residents' names, apartment numbers and payment status in their building. Baytak never sends phone numbers or emergency contacts to ChatGPT, and does not receive your ChatGPT conversations, only the requests ChatGPT makes to Baytak's tools. OpenAI handles that data under its own privacy policy. See <a href="/chatgpt/">Baytak in ChatGPT</a>.</li>
+  <li><strong>WhatsApp (Meta) and OpenAI</strong>, only if you write to Baytak's WhatsApp number. WhatsApp delivers your messages and our answers, and tells us the phone number you write from, which is how the assistant knows your account. To understand what you ask, the assistant sends your message and the results of the Baytak tools it uses (your apartment, receipts and payment status; for administrators, also residents' names, apartment numbers and payment status in their building) to an AI model run by OpenAI, through OpenAI's API. OpenAI may process it outside the EU, including in the United States. Baytak asks OpenAI not to store the conversation, but OpenAI may keep it for a limited time to detect abuse, under its own terms. Phone numbers and emergency contacts are never sent to the model. Anything that changes data is shown to you first and happens only when you confirm it.</li>
   <li><strong>Authorities</strong>, when the law requires it.</li>
 </ul>
 
@@ -491,6 +511,8 @@ privacy = f"""<ul class="glance">
 <ul>
   <li><strong>Sign-in code records:</strong> deleted after 2 days.</li>
   <li><strong>Account, apartment and receipt data:</strong> until you delete your account or your administrator removes your apartment.</li>
+  <li><strong>Photos of bills:</strong> kept with the receipt they belong to. A photo uploaded but never attached to a receipt is deleted after 1 day.</li>
+  <li><strong>WhatsApp assistant:</strong> the last few messages of a conversation are kept encrypted. The assistant uses them for up to 2 hours after your last message, and they are deleted within 3 days of it. Your chat itself stays in WhatsApp, under WhatsApp's own terms.</li>
   <li><strong>Technical logs:</strong> 90 days.</li>
   <li><strong>ChatGPT connection:</strong> access lasts 1 hour at a time, and a connection ends after at most 30 days, or when you sign out of Baytak.</li>
 </ul>
@@ -499,8 +521,9 @@ privacy = f"""<ul class="glance">
 <ul>
   <li>Edit your profile in the app.</li>
   <li>Delete your account in the app: open Account, then choose Delete account. This removes your personal data. <a href="/delete-account/">Details</a>.</li>
-  <li>Turn off location or notifications for Baytak in your phone's settings at any time.</li>
+  <li>Turn off location, notifications, camera or photo access for Baytak in your phone's settings at any time. Baytak only opens the camera or your photo library when an administrator adds a photo to a receipt, and reads only the photos chosen.</li>
   <li>Disconnect Baytak in ChatGPT's settings, or sign out of the Baytak app to end every session, ChatGPT's included.</li>
+  <li>The WhatsApp assistant is optional: it only answers when you write to it, and you can stop at any time. Everything it does can also be done in the app.</li>
   <li>Ask us for a copy of your data, or for a correction, at <a href="{MAILTO}">{EMAIL}</a>.</li>
 </ul>
 
@@ -520,7 +543,7 @@ doc_page("privacy/index.html", "Privacy policy | Baytak",
          "What Baytak collects, why, who receives it, how long it is kept, and what you control.",
          "Privacy policy",
          "What Baytak collects, why we collect it, who receives it, and what you can do about it.",
-         f"Effective {EFFECTIVE}",
+         f"Effective {PRIVACY_EFFECTIVE}",
          [("who-we-are", "Who we are"), ("collect", "What we collect"), ("why", "Why we use it"), ("receive", "Who receives it"),
           ("keep", "How long we keep it"), ("choices", "Your choices"), ("security", "Security"), ("children", "Children"),
           ("changes", "Changes"), ("contact", "Contact")],
@@ -710,6 +733,140 @@ doc_page("chatgpt/index.html", "Baytak in ChatGPT | Baytak",
          [("what-you-can-do", "What you can do"), ("sign-in", "Signing in"), ("confirmation", "Confirmation"),
           ("shared", "What ChatGPT receives"), ("disconnect", "Disconnecting"), ("try", "Questions to try")],
          chatgpt, "chatgpt")
+
+# ------------------------------------------------------------------ join (the page a building's WhatsApp invite opens)
+
+join = """<div class="doc-hero">
+  <div class="wrap">
+    <h1>Join your building on Baytak</h1>
+    <p class="lead" data-with-code hidden>Your building's administrator shared this code with you.</p>
+    <p class="lead" data-without-code>Your building's administrator can share a code that brings you straight to your building.</p>
+  </div>
+</div>
+<div class="wrap support-body">
+  <div class="contact-panel" data-with-code hidden>
+    <div><strong data-code></strong><p>Your building code. It works for 8 hours after your administrator made it.</p></div>
+    <a class="btn btn-primary" data-open-app href="baytak://join">Open in the Baytak app</a>
+  </div>
+  <div class="contact-panel" data-without-code>
+    <div><strong>This link has no code</strong><p>Ask your building administrator to share the invitation again, and open the link from that message.</p></div>
+  </div>
+
+  <div class="prose">
+    <h2>How to join</h2>
+    <ol>
+      <li><span>Install <strong>Baytak</strong> from the <a href="https://apps.apple.com/app/id6452800934">App Store</a> or <a href="https://play.google.com/store/apps/details?id=com.baytak.bms">Google Play</a>.</span></li>
+      <li><span>Open this page again on the same phone and tap <strong>Open in the Baytak app</strong>. Sign in with your phone number; a code arrives by SMS.</span></li>
+      <li><span>Enter your apartment and floor, and send your request. Your building administrator approves it, then you see your receipts.</span></li>
+    </ol>
+
+    <h2>If the button does nothing</h2>
+    <p>Open Baytak yourself, go to <strong>Account</strong>, then <strong>My apartment</strong>, and type the building code into <strong>Have an invite code?</strong>. The code only names the building: nobody joins until the administrator approves.</p>
+  </div>
+</div>"""
+page("join/index.html", "Join your building | Baytak",
+     "Open Baytak with your building's code and send your request to join.", join,
+     robots="noindex", scripts=["/assets/join.js"])
+
+# ------------------------------------------------------------------ get the app (landing page for ads and links)
+
+APP_STORE = "https://apps.apple.com/app/id6452800934"
+# The referrer tag makes Google Play Console show installs that came from this page (acquisition by UTM source).
+PLAY_STORE = ("https://play.google.com/store/apps/details?id=com.baytak.bms"
+              "&amp;referrer=utm_source%3Dget_page%26utm_medium%3Dweb%26utm_campaign%3Dapp_downloads")
+
+def store_links():
+    return f"""<div class="store-links" data-store-links>
+      <a class="store-link" data-store="ios" href="{APP_STORE}">{icon("apple-logo")}<span><small>Download on the</small>App Store</span></a>
+      <a class="store-link" data-store="android" href="{PLAY_STORE}">{icon("google-play-logo")}<span><small>Get it on</small>Google Play</span></a>
+    </div>"""
+
+
+def app_screen(name, alt, *, hero=False):
+    loading = 'fetchpriority="high"' if hero else 'loading="lazy"'
+    return (f'<img src="/assets/img/app-{name}.webp" alt="{alt}" '
+            f'width="640" height="1368" {loading} decoding="async">')
+
+
+get_faq = faq([
+    ("How do I join my building?", "Ask your administrator for the building code. In Baytak, open Account, then My apartment, and enter the code. Your administrator approves your request."),
+    ("Does Baytak handle USD and LBP?", "Yes. Each receipt shows its own currency, and USD and LBP balances are shown separately."),
+    ("Can I use Baytak in Arabic?", "Yes. The app supports Arabic with a right-to-left layout, as well as English."),
+    ("Does Baytak collect payments?", "Baytak records what is due and what has been paid. Arrange payment with your building administrator."),
+])
+
+get = f"""<section class="get-hero">
+  <div class="wrap get-hero-grid">
+    <div class="get-intro">
+      <p class="get-kicker">{icon("map-pin")} For residential buildings in Lebanon</p>
+      <h1>Building fees,<br><em>made clear.</em></h1>
+      <p class="get-lead">Send receipts, see who’s paid, and give every apartment a clear record of what it owes.</p>
+      {store_links()}
+    </div>
+    <figure class="get-showcase">
+      <div class="get-phone get-phone-front">{app_screen("collection", "Collection screen showing that 12 of 16 apartments have paid.", hero=True)}</div>
+      <div class="get-phone get-phone-back">{app_screen("receipts", "Resident receipts grouped by payment status.", hero=True)}</div>
+      <figcaption>Baytak app screens with sample building data</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap get-section" aria-labelledby="get-flow">
+  <h2 id="get-flow">From a new fee to a monthly summary</h2>
+  <ol class="get-steps">
+    <li>
+      <div class="get-step-screen">{app_screen("new-receipt", "New receipt form with fee type, amount, and currency fields.")}</div>
+      <h3>1. Create the receipt</h3>
+      <p>Choose a fee, enter the amount and currency, and select the apartments it applies to.</p>
+    </li>
+    <li>
+      <div class="get-step-screen">{app_screen("confirm", "Receipt confirmation showing the amount and apartments before sending.")}</div>
+      <h3>2. Review and send</h3>
+      <p>Check the details before residents receive the receipt. Record payments as they come in.</p>
+    </li>
+    <li>
+      <div class="get-step-screen">{app_screen("summary", "Monthly summary with collection totals and a sharing option.")}</div>
+      <h3>3. Share the summary</h3>
+      <p>See the month’s collection at a glance and share the summary when the building needs an update.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="get-roles">
+  <div class="wrap get-section">
+    <h2>For administrators and residents</h2>
+    <div class="get-role-grid">
+      <article>
+        {icon("buildings")}
+        <h3>I manage a building</h3>
+        <p>Create your building, share its invite code on WhatsApp, and approve requests from residents. Follow collection by apartment, floor by floor.</p>
+      </article>
+      <article>
+        {icon("key")}
+        <h3>I live in a building</h3>
+        <p>Use the code from your administrator to request access. Once approved, you can see your apartment’s receipts and what you still owe.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="wrap get-section get-questions">
+  <div>
+    <h2>Common questions</h2>
+    <p>Need a hand? <a href="/support/">Visit Baytak Support</a>.</p>
+  </div>
+  <div class="get-answers">{get_faq}</div>
+</section>
+
+<section class="get-close">
+  <div class="wrap get-close-inner">
+    <h2>Get Baytak for your building</h2>
+    {store_links()}
+  </div>
+</section>"""
+page("get/index.html", "Get Baytak for iPhone and Android | Baytak",
+     "Download Baytak to send building fee receipts, track payments, and see what your apartment owes.",
+     get, "get", scripts=("/assets/get.js",))
 
 # ------------------------------------------------------------------ 404
 
